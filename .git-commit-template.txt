@@ -1,0 +1,16 @@
+# Commit message template
+# Lines starting with # are ignored.
+# Example:
+# feat(grid): add 6x6 grid option
+#
+# <type>(<scope>): <short summary>
+#
+# Longer description (wrap at ~72 chars).
+#
+# Footer: references, breaking changes, task IDs.
+
+# Allowed types: feat, fix, docs, style, refactor, perf, test, chore, ci
+# Example:
+# feat(ui): add dark mode toggle
+
+
