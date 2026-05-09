@@ -61,6 +61,12 @@
             margin-bottom: 2rem;
         }
 
+        /* Dark theme overrides (applied when .dark-theme is on <html>) */
+        .dark-theme .controls {
+            background: #1f2937; /* dark panel */
+            box-shadow: 0 2px 6px rgba(0,0,0,0.6);
+        }
+
         .stat {
             text-align: center;
         }
@@ -210,6 +216,15 @@
                 font-size: 1.5rem;
             }
         }
+        /* Dark theme variable overrides are provided via .dark-theme on the root element */
+        .dark-theme {
+            --primary-color: #90caf9;
+            --background-color: #0b1220;
+            --card-back: #0f1724;
+            --card-front: #0b1220;
+            --text-color: #e6eef8;
+            --success-color: #66bb6a;
+        }
     </style>
 </head>
 <body>
@@ -233,6 +248,11 @@
             <div class="stat">
                 <h2>Rating</h2>
                 <p class="stat-value rating" aria-live="polite">★★★</p>
+            </div>
+            <!-- Theme toggle -->
+            <div class="stat">
+                <h2>Theme</h2>
+                <button id="theme-toggle" aria-pressed="false" aria-label="Toggle dark mode">🌙</button>
             </div>
         </div>
 
@@ -288,6 +308,58 @@
             gridButtons: document.querySelectorAll('.grid-btn'),
             scoresList: document.querySelector('.scores-list')
         };
+
+        // Theme elements
+        const themeToggleBtn = document.getElementById('theme-toggle');
+
+        // THEME: key used in localStorage
+        const THEME_KEY = 'memoryGameTheme';
+
+        // Apply theme to document: 'light' or 'dark'
+        function applyTheme(theme) {
+            const root = document.documentElement;
+            if (theme === 'dark') {
+                root.classList.add('dark-theme');
+                if (themeToggleBtn) {
+                    themeToggleBtn.setAttribute('aria-pressed', 'true');
+                    themeToggleBtn.textContent = '☀️';
+                    themeToggleBtn.setAttribute('aria-label', 'Switch to light mode');
+                }
+            } else {
+                root.classList.remove('dark-theme');
+                if (themeToggleBtn) {
+                    themeToggleBtn.setAttribute('aria-pressed', 'false');
+                    themeToggleBtn.textContent = '🌙';
+                    themeToggleBtn.setAttribute('aria-label', 'Switch to dark mode');
+                }
+            }
+            try {
+                localStorage.setItem(THEME_KEY, theme);
+            } catch (e) {
+                // ignore storage errors (e.g., privacy modes)
+            }
+        }
+
+        // Determine stored theme or system preference
+        function getPreferredTheme() {
+            try {
+                const stored = localStorage.getItem(THEME_KEY);
+                if (stored === 'dark' || stored === 'light') return stored;
+            } catch (e) {
+                // ignore
+            }
+            if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                return 'dark';
+            }
+            return 'light';
+        }
+
+        // Toggle theme and persist
+        function toggleTheme() {
+            const current = document.documentElement.classList.contains('dark-theme') ? 'dark' : 'light';
+            const next = current === 'dark' ? 'light' : 'dark';
+            applyTheme(next);
+        }
 
         // Card symbols (emojis) for both grid sizes
         const symbols = {
@@ -492,11 +564,27 @@
                 const size = parseInt(button.dataset.size);
                 if (size !== gameState.gridSize) {
                     gameState.gridSize = size;
-                    elements.gridButtons.forEach(btn => btn.classList.toggle('active'));
+                    // Ensure only the clicked button has the active class
+                    elements.gridButtons.forEach(btn => btn.classList.remove('active'));
+                    button.classList.add('active');
                     initializeGrid();
                 }
             });
         });
+
+        // Theme toggle wiring
+        if (themeToggleBtn) {
+            themeToggleBtn.addEventListener('click', () => toggleTheme());
+            themeToggleBtn.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    toggleTheme();
+                }
+            });
+        }
+
+        // Apply preferred theme on load
+        applyTheme(getPreferredTheme());
 
         // Initialize game
         updateScoresList();
